@@ -3,8 +3,8 @@ package model;
 public class Product {
 	private int id;
 	private String name;
-	private Amount publicPrice;
-	private Amount wholesalerPrice;
+	private double publicPrice;
+	private double wholesalerPrice;
 	private boolean available;
 	private int stock;
 	private static int totalProducts;
@@ -15,17 +15,11 @@ public class Product {
 		super();
 		this.id = totalProducts + 1;
 		this.name = name;
-		this.wholesalerPrice = new Amount(wholesalerPrice);
-                this.publicPrice = new Amount(wholesalerPrice * 2);
+		this.wholesalerPrice = wholesalerPrice;
 		this.available = available;
 		this.stock = stock;
 		totalProducts++;
 	}
-
-    @Override
-    public String toString() { //Show Inventory: pinta contenido del producto a String para ver el inventario
-        return "Product{" + "id=" + id + ", name=" + name + ", publicPrice=" + publicPrice + ", wholesalerPrice=" + wholesalerPrice + ", available=" + available + ", stock=" + stock + '}';
-    }
 
 	public int getId() {
 		return id;
@@ -43,19 +37,19 @@ public class Product {
 		this.name = name;
 	}
 
-	public Amount getPublicPrice() {
+	public double getPublicPrice() {
 		return publicPrice;
 	}
 
-	public void setPublicPrice(Amount publicPrice) {
+	public void setPublicPrice(double publicPrice) {
 		this.publicPrice = publicPrice;
 	}
 
-	public Amount getWholesalerPrice() {
+	public double getWholesalerPrice() {
 		return wholesalerPrice;
 	}
 
-	public void setWholesalerPrice(Amount wholesalerPrice) {
+	public void setWholesalerPrice(double wholesalerPrice) {
 		this.wholesalerPrice = wholesalerPrice;
 	}
 
@@ -84,6 +78,7 @@ public class Product {
 	}
 
 	public void expire() {
-            publicPrice.multiply(EXPIRATION_RATE);
+		EXPIRATION_RATE = 0.2;
+		this.publicPrice = this.getPublicPrice() * EXPIRATION_RATE;
 	}
 }
