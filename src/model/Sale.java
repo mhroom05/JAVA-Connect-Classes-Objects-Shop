@@ -1,13 +1,14 @@
 package model;
 
+import model.Amount;
 import java.util.Arrays;
 
 public class Sale {
 	String client;
 	Product[] products;
-	double amount;
+	Amount amount;
 
-	public Sale(String client, Product[] products, double amount) {
+	public Sale(String client, Product[] products, Amount amount) {
 		super();
 		this.client = client;
 		this.products = products;
@@ -30,11 +31,11 @@ public class Sale {
 		this.products = products;
 	}
 
-	public double getAmount() {
+	public Amount getAmount() {
 		return amount;
 	}
 
-	public void setAmount(double amount) {
+	public void setAmount(Amount amount) {
 		this.amount = amount;
 	}
 

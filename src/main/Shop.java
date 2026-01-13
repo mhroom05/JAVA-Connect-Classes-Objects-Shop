@@ -2,19 +2,22 @@ package main;
 
 import model.Product;
 import model.Sale;
+import model.Amount;
 import java.util.Scanner;
 
 public class Shop {
 
-    private double cash = 100.00;
+    private Amount cash = new Amount(100);
     private Product[] inventory;
     private int numberProducts;
+    private int numberSales = 0;
     private Sale[] sales;
 
     final static double TAX_RATE = 1.04;
 
     public Shop() {
         inventory = new Product[10];
+        sales = new Sale[10];
     }
 
     public static void main(String[] args) {
@@ -38,43 +41,58 @@ public class Shop {
             System.out.println("5) Ver inventario");
             System.out.println("6) Venta");
             System.out.println("7) Ver ventas");
+            System.out.println("8) Mostrar número total de ventas");                    
             System.out.println("10) Salir programa");
             System.out.print("Seleccione una opcion: ");
-            opcion = scanner.nextInt();
+            
+            try {
+                opcion = Integer.parseInt(scanner.nextLine()); 
 
-            switch (opcion) {
-                case 1:
-                    shop.showCash();
-                    break;
+                switch (opcion) {
+                    case 1:
+                        shop.showCash();
+                        break;
 
-                case 2:
-                    shop.addProduct();
-                    break;
+                    case 2:
+                        shop.addProduct();
+                        break;
 
-                case 3:
-                    shop.addStock();
-                    break;
+                    case 3:
+                        shop.addStock();
+                        break;
 
-                case 4:
-                    shop.setExpired();
-                    break;
+                    case 4:
+                        shop.setExpired();
+                        break;
 
-                case 5:
-                    shop.showInventory();
-                    break;
+                    case 5:
+                        shop.showInventory();
+                        break;
 
-                case 6:
-                    shop.sale();
-                    break;
+                    case 6:
+                        shop.sale();
+                        break;
 
-                case 7:
-                    shop.showSales();
-                    break;
+                    case 7:
+                        shop.showSales();
+                        break;
 
-                case 8:
-                    exit = true;
-                    break;
+                    case 8:
+                        shop.totalAmoutSales();
+                        break;
+
+                    case 10: //option 10: salir del programa
+                        exit = true;
+                        break;
+
+                    default:
+                        System.out.println("Ingrese una opción válida del menú.");
+                        break;
+                }
+            } catch (NumberFormatException e) {
+                   System.out.println("Entrada no válida. Debe ingresar un número.");
             }
+            
         } while (!exit);
     }
 
@@ -92,7 +110,7 @@ public class Shop {
      * show current total cash
      */
     private void showCash() {
-        System.out.println("Dinero actual: ");
+        System.out.println("Dinero actual: " + cash);
     }
 
     /**
@@ -106,12 +124,18 @@ public class Shop {
         Scanner scanner = new Scanner(System.in);
         System.out.print("Nombre: ");
         String name = scanner.nextLine();
+        
+        if (findProduct(name) != null) {
+        System.out.println("Error: el producto " + name + " ya existe");
+        return; 
+        }
         System.out.print("Precio mayorista: ");
         double wholesalerPrice = scanner.nextDouble();
         System.out.print("Stock: ");
         int stock = scanner.nextInt();
-
+        
         addProduct(new Product(name, wholesalerPrice, true, stock));
+        System.out.println("Producto añadido correctamente");    
     }
 
     /**
@@ -128,7 +152,7 @@ public class Shop {
             System.out.print("Seleccione la cantidad a a\u00f1adir: ");
             int stock = scanner.nextInt();
             // update stock product
-            product.setStock(stock);
+            product.setStock(product.getStock() + stock);
             System.out.println("El stock del producto " + name + " ha sido actualizado a " + product.getStock());
 
         } else {
@@ -147,6 +171,7 @@ public class Shop {
         Product product = findProduct(name);
 
         if (product != null) {
+            product.expire();
             System.out.println("El stock del producto " + name + " ha sido actualizado a " + product.getPublicPrice());
 
         }
@@ -174,7 +199,7 @@ public class Shop {
         String client = sc.nextLine();
 
         // sale product until input name is not 0
-        double totalAmount = 0.0;
+        Amount totalAmount = new Amount(0); 
         String name = "";
         while (!name.equals("0")) {
             System.out.println("Introduce el nombre del producto, escribir 0 para terminar:");
@@ -188,13 +213,15 @@ public class Shop {
 
             if (product != null && product.isAvailable()) {
                 productAvailable = true;
-                totalAmount += product.getPublicPrice();
+                
+                totalAmount.add(product.getPublicPrice());
+                
                 product.setStock(product.getStock() - 1);
                 // if no more stock, set as not available to sale
                 if (product.getStock() == 0) {
                     product.setAvailable(false);
                 }
-                System.out.println("Producto a\u00f1adido con Ã©xito");
+                System.out.println("Producto a\u00f1adido con éxito");
             }
 
             if (!productAvailable) {
@@ -202,10 +229,16 @@ public class Shop {
             }
         }
 
-        // show cost total
-        totalAmount = totalAmount * TAX_RATE;
-        cash += totalAmount;
+        // show cost total (IVA)
+        totalAmount.multiply(TAX_RATE); 
+        cash.add(totalAmount);
+        
         System.out.println("Venta realizada con exito, total: " + totalAmount);
+        
+        // Guarda el numero de ventas en numberSales
+        Sale sale = new Sale(client.toUpperCase(), new Product[10], totalAmount);
+        sales[numberSales] = sale;
+        numberSales++;
     }
 
     /**
@@ -226,12 +259,17 @@ public class Shop {
      * @param product
      */
     public void addProduct(Product product) {
-        if (isInventoryFull()) {
+    // comprobar si ya existe
+    if (findProduct(product.getName()) != null) {
+        System.out.println("Error: el producto " + product.getName() + " ya existe");
+        return; }
+
+    if (isInventoryFull()) {
             System.out.println("No se pueden a\u00f1adir mas productos, se ha alcanzado el maximo de " + inventory.length);
-            return;
-        }
-        inventory[numberProducts] = product;
-        numberProducts++;
+        return; }
+
+    inventory[numberProducts] = product;
+    numberProducts++;
     }
 
     /**
@@ -255,11 +293,22 @@ public class Shop {
      */
     public Product findProduct(String name) {
         for (int i = 0; i < inventory.length; i++) {
-            if (inventory[i] != null && inventory[i].getName().equals(name)) {
+            if (inventory[i] != null 
+                && inventory[i].getName().equalsIgnoreCase(name)) { //ignora si es en mayus/minus                
                 return inventory[i];
             }
         }
         return null;
     }
 
+    private void totalAmoutSales() {
+        int totalSales = 0;
+
+        for (Sale sale : sales) {
+            if (sale != null) {
+                totalSales ++; 
+            }
+        }
+        System.out.println("Total de todas las ventas: " + totalSales);
+    }
 }
